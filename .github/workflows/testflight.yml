@@ -20,7 +20,7 @@ env:
 jobs:
   upload:
     if: github.repository == 'wjdgns94-del/glass-drop-ios' && github.event_name == 'workflow_dispatch'
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

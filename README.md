@@ -41,7 +41,7 @@ Info.plist 는 `project.yml` 이 만들어 줘요(블루투스·로컬 네트워
 - iBeacon 감시(CoreLocation)와 비콘 번호 특성은 구현하지 않았어요. 찾기는 서비스 UUID 스캔으로만 해요(앱이 켜져 있을 때만).
 - QR/카메라로 열쇠 스캔은 없어요. 규격에 QR이 없어서 붙여 넣기만 지원해요.
 - HTTP 단축어(규격 9번), 앱 업데이트 안내 화면(`minApp` 이 높으면 오류 문구만 표시)은 간단히만 처리했어요.
-- 앱 아이콘 없음(자리표시 상태).
+- 앱 아이콘은 자리표시(파란 바탕에 흰 물방울, `GlassDrop/Assets.xcassets`). TestFlight 업로드에 아이콘이 꼭 있어야 해서 넣었어요. 디자인 정해지면 교체.
 
 ## 확인한 것 (노트북 소스를 직접 읽어서)
 - 영상 TCP: 연결 후 5초 안에 열쇠 32글자(ASCII) 전송, 틀리면 끊김. 기다리는 동안 1초마다 AUD 6바이트가 와요(`StreamServer.cs`). 프레임마다 인코더 출력 뒤에 AUD가 붙어요(`CaptureAndEncode.cs`).
@@ -67,7 +67,8 @@ Info.plist 는 `project.yml` 이 만들어 줘요(블루투스·로컬 네트워
 
 ## 다음 단계
 - 실기기에서 영상이 나오면: SPS/PPS, 지연 시간, 끊김 보완.
-- TestFlight 올리기: 애플 개발자 계정 + 번들 ID 등록 + 서명(`CODE_SIGNING_ALLOWED=NO` 는 시뮬레이터 빌드 확인용일 뿐) + 앱 아이콘 + 개인정보 문구.
+- TestFlight: `.github/workflows/testflight.yml` (수동 실행만, 포크·PR에서는 안 돎). 저장소 비밀값의 App Store Connect API 키로 러너 안에서 번들 ID 등록 → 일회용 배포 인증서·프로필 → archive → altool 업로드 → 인증서·프로필 폐기. 팀 ID는 실행 로그의 `Apple Team ID:` 줄. App Store Connect 앱 레코드는 API로 못 만들어서 웹에서 한 번 만들어야 해요(이름 Glass Drop, 번들 ID `app.glassdrop.client`, SKU `glassdrop-ios`, 기본 언어 한국어). 빌드 번호는 실행 번호(run_number).
+  실행: `gh workflow run testflight.yml -R wjdgns94-del/glass-drop-ios --ref main`
 - 필요하면 터치/펜슬 입력 규격을 노트북 앱에 추가.
 
 ## 로컬에서 만들기 (맥이 있을 때)

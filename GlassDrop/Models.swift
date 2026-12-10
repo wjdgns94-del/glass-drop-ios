@@ -101,7 +101,11 @@ func friendlyBLEMessage(_ error: Error) -> String {
         }
     }
     if ns.domain == "CBErrorDomain" {
-        return "블루투스 연결이 끊겼거나 실패했어요. 노트북과 가까이에서 다시 해 주세요."
+        // 14 = 노트북이 이 기기의 페어링 기록을 지운 경우, 15 = 암호화 시간 초과(양쪽 기록이 어긋난 경우)
+        if ns.code == 14 || ns.code == 15 {
+            return "노트북이 이 기기의 페어링 기록을 지웠어요. 아이폰 설정 > Bluetooth에서 노트북 이름 옆 ⓘ > '이 기기 지우기'를 한 뒤 다시 연결해 주세요."
+        }
+        return "블루투스 연결이 끊겼거나 실패했어요. 노트북과 가까이에서 다시 해 주세요. (코드 \(ns.code))"
     }
     return "연결에 실패했어요. (\(ns.localizedDescription))"
 }

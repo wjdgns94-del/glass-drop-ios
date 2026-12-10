@@ -5,8 +5,11 @@ import Network
 final class NWStream {
     private let conn: NWConnection
     private let queue = DispatchQueue(label: "glassdrop.nwstream")
+    private let host: String
+    private var lastWaiting: NWError?
 
     init(host: String, port: UInt16) {
+        self.host = host
         let params = NWParameters.tcp
         if let tcp = params.defaultProtocolStack.transportProtocol as? NWProtocolTCP.Options {
             tcp.noDelay = true
@@ -25,14 +28,14 @@ final class NWStream {
                     cont.resume()
                 case .failed(let e):
                     done = true
-                    cont.resume(throwing: e)
+                    self?.lastWaiting = e
+                    cont.resume(throwing: AppError(self?.unreachableText() ?? "노트북에 닿지 않아요."))
                 case .cancelled:
                     done = true
                     cont.resume(throwing: AppError("연결이 취소됐어요."))
                 case .waiting(let e):
-                    // 네트워크가 막혀 있으면 waiting에 머물러요. 제한시간까지 기다려요.
-                    _ = e
-                    _ = self
+                    // 네트워크가 막혀 있으면 waiting에 머물러요. 제한시간까지 기다리고, 이유는 시간이 다 되면 알려 줘요.
+                    self?.lastWaiting = e
                 default:
                     break
                 }
@@ -42,10 +45,18 @@ final class NWStream {
                 guard !done else { return }
                 done = true
                 self?.conn.cancel()
-                cont.resume(throwing: AppError("노트북에 닿지 않아요. 같은 와이파이인지, 노트북 앱이 켜져 있는지 확인해 주세요."))
+                cont.resume(throwing: AppError(self?.unreachableText() ?? "노트북에 닿지 않아요."))
             }
         }
         conn.stateUpdateHandler = nil
+    }
+
+    /// 시간 안에 못 열렸을 때, 이유를 알 수 있으면 그 이유를 말해요. (-65570 = iOS가 '로컬 네트워크' 허용을 막은 경우)
+    private func unreachableText() -> String {
+        if case .dns(let code)? = lastWaiting, code == -65570 {
+            return "이 기기의 '로컬 네트워크' 허용이 꺼져 있어요. 설정 > Glass Drop > 로컬 네트워크를 켜고 다시 연결해 주세요."
+        }
+        return "노트북(\(host))에 닿지 않아요. 이 기기가 노트북과 같은 와이파이인지, 노트북 앱이 켜져 있는지, 공유기의 '기기 간 격리'가 꺼져 있는지 확인해 주세요."
     }
 
     func send(_ data: Data) async throws {

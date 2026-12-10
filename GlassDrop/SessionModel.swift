@@ -123,6 +123,7 @@ final class SessionModel: ObservableObject {
 
             status = "노트북에 인사하는 중이에요…"
             try await sendHello()
+            status = "블루투스 페어링이 됐어요. 화면을 연결하는 중이에요…"
 
             if let tag = try? await ble.read(Identifiers.nameTag) {
                 let value = String(decoding: tag, as: UTF8.self)
@@ -218,10 +219,19 @@ final class SessionModel: ObservableObject {
                     fail(friendlyBLEMessage(error))
                     return
                 }
+                let paired = bleLinked ? "블루투스 페어링은 됐어요. " : ""
+                if localIPv4() == nil {
+                    // 화면은 와이파이(TCP)로 오는데 이 기기에 와이파이 주소가 없으면 다시 해 봐야 소용없어요.
+                    fail(paired + "이 기기가 와이파이에 연결돼 있지 않아요. 노트북과 같은 와이파이를 켜고 다시 연결해 주세요.")
+                    return
+                }
                 retries += 1
                 if retries > 3 {
-                    let msg = (error as? AppError)?.text ?? "화면 연결이 끊겼어요."
-                    fail(msg + " 같은 와이파이인지 확인하고 다시 연결해 주세요.")
+                    if let e = error as? AppError {
+                        fail(paired + e.text)
+                    } else {
+                        fail(paired + "화면 연결이 끊겼어요. 같은 와이파이인지 확인하고 다시 연결해 주세요.")
+                    }
                     return
                 }
                 phase = .connecting

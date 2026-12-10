@@ -157,6 +157,12 @@ final class SessionModel: ObservableObject {
                 try await ble.write(Identifiers.hello, data)
                 return
             } catch {
+                // 페어링 도중 링크가 끊기면 다음 쓰기가 "연결되어 있지 않아요"만 말해서, 여기서 할 일까지 알려요.
+                let ns = error as NSError
+                let stalePairing = ns.domain == "CBErrorDomain" && (ns.code == 14 || ns.code == 15)
+                if !ble.isConnected, !stalePairing, !Task.isCancelled {
+                    throw AppError("페어링이 끝나기 전에 블루투스가 끊겼어요. 아이폰·아이패드의 설정 > Bluetooth에 노트북 이름이 있으면 ⓘ > '이 기기 지우기'를 한 뒤, 15초 뒤에 [연결]을 다시 눌러 주세요.")
+                }
                 if isPairingInProgress(error), attempt < 40, !Task.isCancelled {
                     attempt += 1
                     status = "페어링 중이에요. 노트북과 이 기기에 뜬 숫자가 같으면 [페어링]을 눌러 주세요."
